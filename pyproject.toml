@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "restapi-gnivc"
+name = "app"
 version = "0.1.0"
 description = ""
 authors = ["Chu4hel <106600877+Chu4hel@users.noreply.github.com>"]
