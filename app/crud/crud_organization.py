@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.models.receipt import Organization
-from app.schemas.check import OrganizationCreate
+from app.schemas.receipt import OrganizationCreate
 
 
 async def get_organization(db: AsyncSession, org_id: int):

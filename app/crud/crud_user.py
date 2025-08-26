@@ -6,7 +6,7 @@ from sqlalchemy.future import select
 
 from app.core.security import get_password_hash
 from app.models.receipt import User
-from app.schemas.check import UserCreate
+from app.schemas.receipt import UserCreate
 
 
 async def get_user(db: AsyncSession, user_id: int):

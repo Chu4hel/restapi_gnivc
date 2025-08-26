@@ -8,21 +8,21 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
-from app.crud import crud_check
+from app.crud import crud_receipt
 from app.db.session import get_db
-from app.schemas import check as check_schema
-from app.schemas.check import User
+from app.schemas import receipt as receipt_schema
+from app.schemas.receipt import User
 
 router = APIRouter()
 
 
 @router.get(
-    "/checks/",
-    response_model=List[check_schema.Check],
+    "/receipts/",
+    response_model=List[receipt_schema.Receipt],
     summary="Получение списка чеков с фильтрацией и сортировкой",
     responses={401: {"description": "Не авторизован"}}
 )
-async def read_checks(
+async def read_receipts(
         skip: int = 0,
         limit: int = 100,
         user_id: Optional[int] = None,
@@ -35,75 +35,75 @@ async def read_checks(
         current_user: User = Depends(get_current_user)
 ):
     """Получить список чеков."""
-    checks = await crud_check.get_checks(
+    receipts = await crud_receipt.get_receipts(
         db, skip=skip, limit=limit, user_id=user_id, org_id=org_id,
         start_date=start_date, end_date=end_date, sort_by=sort_by, sort_order=sort_order
     )
-    return checks
+    return receipts
 
 
 @router.get(
-    "/checks/{check_id}",
-    response_model=check_schema.Check,
+    "/receipts/{receipt_id}",
+    response_model=receipt_schema.Receipt,
     summary="Получение чека по ID",
     responses={401: {"description": "Не авторизован"}, 404: {"description": "Чек не найден"}}
 )
-async def read_check(
-        check_id: int,
+async def read_receipt(
+        receipt_id: int,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
     """Получить чек по ID."""
-    db_check = await crud_check.get_check(db, check_id=check_id)
-    if db_check is None:
+    db_receipt = await crud_receipt.get_receipt(db, receipt_id=receipt_id)
+    if db_receipt is None:
         raise HTTPException(status_code=404, detail="Чек не найден")
-    return db_check
+    return db_receipt
 
 
 @router.post(
-    "/checks/",
-    response_model=check_schema.Check,
+    "/receipts/",
+    response_model=receipt_schema.Receipt,
     status_code=status.HTTP_201_CREATED,
     summary="Создание нового чека",
     responses={401: {"description": "Не авторизован"}}
 )
-async def create_check(
-        check: check_schema.CheckCreate,
+async def create_receipt(
+        receipt: receipt_schema.ReceiptCreate,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
     """Создать новый чек."""
-    return await crud_check.create_check(db=db, check=check)
+    return await crud_receipt.create_receipt(db=db, receipt=receipt)
 
 
 @router.get(
-    "/checks/{check_id}/full",
-    response_model=check_schema.Check,
+    "/receipts/{receipt_id}/full",
+    response_model=receipt_schema.Receipt,
     summary="Получение полной информации о чеке",
     responses={401: {"description": "Не авторизован"}, 404: {"description": "Чек не найден"}}
 )
-async def read_full_check(
-        check_id: int,
+async def read_full_receipt(
+        receipt_id: int,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
     """
     Получить полную информацию о чеке.
     """
-    db_check = await crud_check.get_check(db, check_id=check_id)
-    if db_check is None:
+    db_receipt = await crud_receipt.get_receipt(db, receipt_id=receipt_id)
+    if db_receipt is None:
         raise HTTPException(status_code=404, detail="Чек не найден")
-    return db_check
+    return db_receipt
 
 
 @router.post(
-    "/checks/{check_id}/invoices/{invoice_id}",
+    "/receipts/{receipt_id}/invoices/{invoice_id}",
     status_code=status.HTTP_201_CREATED,
     summary="Связывание чека с накладной",
     responses={401: {"description": "Не авторизован"}}
 )
-async def link_check_to_invoice(
-        check_id: int,
+async def link_receipt_to_invoice(
+        receipt_id: int,
         invoice_id: int,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
@@ -111,13 +111,13 @@ async def link_check_to_invoice(
     """
     Связать чек с накладной.
     """
-    return await crud_check.link_check_to_invoice(db, check_id=check_id, invoice_id=invoice_id)
+    return await crud_receipt.link_receipt_to_invoice(db, receipt_id=receipt_id, invoice_id=invoice_id)
 
 
 # Эндпоинты для Аналитики
 @router.get(
     "/analysis/sales_by_organization",
-    response_model=List[check_schema.SalesByOrganization],
+    response_model=List[receipt_schema.SalesByOrganization],
     summary="Анализ продаж по организациям",
     responses={401: {"description": "Не авторизован"}}
 )
@@ -128,17 +128,17 @@ async def analysis_sales_by_organization(
     """
     Анализ продаж по организациям.
     """
-    sales_data = await crud_check.get_sales_by_organization(db)
+    sales_data = await crud_receipt.get_sales_by_organization(db)
     return sales_data
 
 
 @router.get(
-    "/users/{user_id}/checks_by_date",
-    response_model=List[check_schema.UserCheck],
+    "/users/{user_id}/receipts_by_date",
+    response_model=List[receipt_schema.UserReceipt],
     summary="Поиск чеков по пользователю за период",
     responses={401: {"description": "Не авторизован"}}
 )
-async def analysis_checks_by_user_for_period(
+async def analysis_receipts_by_user_for_period(
         user_id: int,
         start_date: date,
         end_date: date,
@@ -148,14 +148,14 @@ async def analysis_checks_by_user_for_period(
     """
     Поиск чеков по пользователю за период.
     """
-    user_checks = await crud_check.get_checks_by_user_for_period(db, user_id=user_id, start_date=start_date,
-                                                                 end_date=end_date)
-    return user_checks
+    user_receipts = await crud_receipt.get_receipts_by_user_for_period(db, user_id=user_id, start_date=start_date,
+                                                                   end_date=end_date)
+    return user_receipts
 
 
 @router.get(
     "/analysis/items_by_category",
-    response_model=List[check_schema.ItemsByCategory],
+    response_model=List[receipt_schema.ItemsByCategory],
     summary="Анализ товаров/услуг по категориям",
     responses={401: {"description": "Не авторизован"}}
 )
@@ -166,5 +166,5 @@ async def analysis_items_by_category(
     """
     Анализ товаров/услуг по категориям.
     """
-    items_data = await crud_check.get_items_by_category(db)
+    items_data = await crud_receipt.get_items_by_category(db)
     return items_data

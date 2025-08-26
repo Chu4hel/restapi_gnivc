@@ -110,24 +110,24 @@ class Item(ItemBase):
 
 
 # ==============================================================================
-# Схемы для сущности "Чек" (Check)
+# Схемы для сущности "Чек" (Receipt)
 # ==============================================================================
 
-class CheckBase(BaseModel):
+class ReceiptBase(BaseModel):
     """Базовая схема для чека."""
-    check_sum: DecimalAsFloat
+    receipt_sum: DecimalAsFloat
     user_id: int
     org_id: int
 
 
-class CheckCreate(CheckBase):
+class ReceiptCreate(ReceiptBase):
     """Схема для создания нового чека, включая список товарных позиций."""
     items: List[ItemCreate] = []
 
 
-class Check(CheckBase):
+class Receipt(ReceiptBase):
     """Полная схема чека для вывода из API, включая связанные объекты."""
-    check_id: int
+    receipt_id: int
     created_at: datetime
     items: List[Item] = []
     user: User
@@ -135,7 +135,7 @@ class Check(CheckBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class CheckUpdate(CheckBase):
+class ReceiptUpdate(ReceiptBase):
     """Схема для обновления существующего чека."""
     pass
 
@@ -143,7 +143,7 @@ class CheckUpdate(CheckBase):
 # Обновление forward-ссылок в моделях после их полного определения.
 # Необходимо для разрешения циклических зависимостей, если они появятся.
 InvoiceWithChecks.model_rebuild()
-Check.model_rebuild()
+Receipt.model_rebuild()
 
 
 # ==============================================================================
@@ -154,17 +154,17 @@ class SalesByOrganization(BaseModel):
     """Схема для вывода аналитики по продажам в разрезе организаций."""
     org_name: str
     legal_form: Optional[str] = None
-    total_checks: int
+    total_receipts: int
     total_revenue: DecimalAsFloat
     avg_check_amount: DecimalAsFloat
     model_config = ConfigDict(from_attributes=True)
 
 
-class UserCheck(BaseModel):
+class UserReceipt(BaseModel):
     """Схема для вывода списка чеков пользователя за период."""
-    check_id: int
+    receipt_id: int
     created_at: datetime
-    check_sum: DecimalAsFloat
+    receipt_sum: DecimalAsFloat
     org_name: str
     legal_form: Optional[str] = None
     items: str

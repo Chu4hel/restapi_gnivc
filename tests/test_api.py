@@ -5,8 +5,8 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud import crud_user, crud_organization, crud_invoice, crud_check
-from app.schemas.check import UserCreate, OrganizationCreate, InvoiceCreate, CheckCreate, ItemCreate
+from app.crud import crud_user, crud_organization, crud_invoice, crud_receipt
+from app.schemas.receipt import UserCreate, OrganizationCreate, InvoiceCreate, ReceiptCreate, ItemCreate
 
 pytestmark = pytest.mark.asyncio
 
@@ -153,7 +153,7 @@ async def test_read_invoice(client: AsyncClient, db_session: AsyncSession):
 
 # --- Тесты для чеков ---
 
-async def test_create_check(client: AsyncClient, db_session: AsyncSession):
+async def test_create_receipt(client: AsyncClient, db_session: AsyncSession):
     """Тест создания нового чека."""
     token = await create_user_and_get_token(client, db_session, "check_user", "check_password")
 
@@ -161,12 +161,12 @@ async def test_create_check(client: AsyncClient, db_session: AsyncSession):
     user = await crud_user.create_user(db_session,
                                        UserCreate(username="check_test_user", password="check_test_password"))
     organization = await crud_organization.create_organization(db_session,
-                                                               OrganizationCreate(org_name="Check Test Org"))
+                                                               OrganizationCreate(org_name="Receipt Test Org"))
 
     response = await client.post(
-        "/api/v1/checks/",
+        "/api/v1/receipts/",
         json={
-            "check_sum": 500,
+            "receipt_sum": 500,
             "user_id": user.user_id,
             "org_id": organization.org_id,
             "items": [
@@ -177,20 +177,20 @@ async def test_create_check(client: AsyncClient, db_session: AsyncSession):
     )
     assert response.status_code == 201
     data = response.json()
-    assert data["check_sum"] == 500
+    assert data["receipt_sum"] == 500
 
 
-async def test_read_checks(client: AsyncClient, db_session: AsyncSession):
+async def test_read_receipts(client: AsyncClient, db_session: AsyncSession):
     """Тест получения списка чеков."""
     token = await create_user_and_get_token(client, db_session, "check_user_2", "check_password_2")
     user = await crud_user.create_user(db_session,
                                        UserCreate(username="check_test_user_2", password="check_test_password_2"))
     organization = await crud_organization.create_organization(db_session,
-                                                               OrganizationCreate(org_name="Check Test Org 2"))
-    await crud_check.create_check(db_session,
-                                  CheckCreate(check_sum=1000, user_id=user.user_id, org_id=organization.org_id))
+                                                               OrganizationCreate(org_name="Receipt Test Org 2"))
+    await crud_receipt.create_receipt(db_session,
+                                      ReceiptCreate(receipt_sum=1000, user_id=user.user_id, org_id=organization.org_id))
     response = await client.get(
-        "/api/v1/checks/",
+        "/api/v1/receipts/",
         headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200
@@ -199,37 +199,40 @@ async def test_read_checks(client: AsyncClient, db_session: AsyncSession):
     assert len(data) > 0
 
 
-async def test_read_check(client: AsyncClient, db_session: AsyncSession):
+async def test_read_receipt(client: AsyncClient, db_session: AsyncSession):
     """Тест получения чека по ID."""
     token = await create_user_and_get_token(client, db_session, "check_user_3", "check_password_3")
     user = await crud_user.create_user(db_session,
                                        UserCreate(username="check_test_user_3", password="check_test_password_3"))
     organization = await crud_organization.create_organization(db_session,
-                                                               OrganizationCreate(org_name="Check Test Org 3"))
-    check = await crud_check.create_check(db_session,
-                                          CheckCreate(check_sum=1500, user_id=user.user_id, org_id=organization.org_id))
+                                                               OrganizationCreate(org_name="Receipt Test Org 3"))
+    receipt = await crud_receipt.create_receipt(db_session,
+                                              ReceiptCreate(receipt_sum=1500, user_id=user.user_id,
+                                                            org_id=organization.org_id))
     response = await client.get(
-        f"/api/v1/checks/{check.check_id}",
+        f"/api/v1/receipts/{receipt.receipt_id}",
         headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["check_sum"] == 1500
+    assert data["receipt_sum"] == 1500
 
 
 # --- Тесты для фильтрации и сортировки ---
 
-async def test_filter_checks_by_user(client: AsyncClient, db_session: AsyncSession):
+async def test_filter_receipts_by_user(client: AsyncClient, db_session: AsyncSession):
     """Тест фильтрации чеков по пользователю."""
     token = await create_user_and_get_token(client, db_session, "filter_user", "filter_password")
     user1 = await crud_user.create_user(db_session, UserCreate(username="filter_user_1", password="password"))
     user2 = await crud_user.create_user(db_session, UserCreate(username="filter_user_2", password="password"))
     org = await crud_organization.create_organization(db_session, OrganizationCreate(org_name="Filter Org"))
-    await crud_check.create_check(db_session, CheckCreate(check_sum=100, user_id=user1.user_id, org_id=org.org_id))
-    await crud_check.create_check(db_session, CheckCreate(check_sum=200, user_id=user2.user_id, org_id=org.org_id))
+    await crud_receipt.create_receipt(db_session,
+                                      ReceiptCreate(receipt_sum=100, user_id=user1.user_id, org_id=org.org_id))
+    await crud_receipt.create_receipt(db_session,
+                                      ReceiptCreate(receipt_sum=200, user_id=user2.user_id, org_id=org.org_id))
 
     response = await client.get(
-        f"/api/v1/checks/?user_id={user1.user_id}",
+        f"/api/v1/receipts/?user_id={user1.user_id}",
         headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200
@@ -238,20 +241,22 @@ async def test_filter_checks_by_user(client: AsyncClient, db_session: AsyncSessi
     assert data[0]["user_id"] == user1.user_id
 
 
-async def test_sort_checks_by_sum(client: AsyncClient, db_session: AsyncSession):
+async def test_sort_receipts_by_sum(client: AsyncClient, db_session: AsyncSession):
     """Тест сортировки чеков по сумме."""
     token = await create_user_and_get_token(client, db_session, "sort_user", "sort_password")
     user = await crud_user.create_user(db_session, UserCreate(username="sort_test_user", password="password"))
     org = await crud_organization.create_organization(db_session, OrganizationCreate(org_name="Sort Org"))
-    await crud_check.create_check(db_session, CheckCreate(check_sum=100, user_id=user.user_id, org_id=org.org_id))
-    await crud_check.create_check(db_session, CheckCreate(check_sum=200, user_id=user.user_id, org_id=org.org_id))
+    await crud_receipt.create_receipt(db_session,
+                                      ReceiptCreate(receipt_sum=100, user_id=user.user_id, org_id=org.org_id))
+    await crud_receipt.create_receipt(db_session,
+                                      ReceiptCreate(receipt_sum=200, user_id=user.user_id, org_id=org.org_id))
 
     response = await client.get(
-        "/api/v1/checks/?sort_by=check_sum&sort_order=desc",
+        "/api/v1/receipts/?sort_by=receipt_sum&sort_order=desc",
         headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 2
-    assert data[0]["check_sum"] == 200
-    assert data[1]["check_sum"] == 100
+    assert data[0]["receipt_sum"] == 200
+    assert data[1]["receipt_sum"] == 100

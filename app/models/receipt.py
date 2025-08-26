@@ -1,7 +1,7 @@
 """
 Модули базы данных SQLAlchemy для чеков и товаров.
 
-Определяет структуру таблиц `checks`, `items`, `users`, `organizations`, 
+Определяет структуру таблиц `receipts`, `items`, `users`, `organizations`,
 `invoices` и их взаимосвязи.
 """
 from sqlalchemy import (
@@ -22,7 +22,7 @@ class User(Base):
     username = Column(String, unique=True, index=True)
     hashed_password = Column(String, nullable=False)
 
-    checks = relationship("Check", back_populates="user")
+    receipts = relationship("Receipt", back_populates="user")
 
 
 class Organization(Base):
@@ -35,7 +35,7 @@ class Organization(Base):
     org_name = Column(String, nullable=False)
     legal_form = Column(VARCHAR(10))
 
-    checks = relationship("Check", back_populates="organization")
+    receipts = relationship("Receipt", back_populates="organization")
 
 
 class Invoice(Base):
@@ -49,36 +49,36 @@ class Invoice(Base):
     invoice_type = Column(SMALLINT)
     payment_type = Column(VARCHAR(10))
 
-    checks = relationship("Check", secondary="check_invoices", back_populates="invoices")
+    receipts = relationship("Receipt", secondary="receipt_invoices", back_populates="invoices")
 
 
-class CheckInvoice(Base):
+class ReceiptsInvoice(Base):
     """
     Ассоциативная таблица для связи многие-ко-многим между чеками и накладными.
     """
-    __tablename__ = 'check_invoices'
-    check_id = Column(Integer, ForeignKey('checks.check_id'), primary_key=True)
+    __tablename__ = 'receipt_invoices'
+    receipt_id = Column(Integer, ForeignKey('receipts.receipt_id'), primary_key=True)
     invoice_id = Column(Integer, ForeignKey('invoices.invoice_id'), primary_key=True)
 
 
-class Check(Base):
+class Receipt(Base):
     """
     Модель SQLAlchemy, представляющая чек в базе данных.
     """
-    __tablename__ = "checks"
+    __tablename__ = "receipts"
 
-    check_id = Column(Integer, primary_key=True, index=True)
+    receipt_id = Column(Integer, primary_key=True, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    check_sum = Column(Numeric(10, 2), nullable=False)
+    receipt_sum = Column(Numeric(10, 2), nullable=False)
 
     user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    user = relationship("User", back_populates="checks")
+    user = relationship("User", back_populates="receipts")
 
     org_id = Column(Integer, ForeignKey("organizations.org_id"), nullable=False)
-    organization = relationship("Organization", back_populates="checks")
+    organization = relationship("Organization", back_populates="receipts")
 
-    items = relationship("Item", back_populates="check", cascade="all, delete-orphan")
-    invoices = relationship("Invoice", secondary="check_invoices", back_populates="checks")
+    items = relationship("Item", back_populates="receipt", cascade="all, delete-orphan")
+    invoices = relationship("Invoice", secondary="receipt_invoices", back_populates="receipts")
 
 
 class Item(Base):
@@ -94,5 +94,5 @@ class Item(Base):
     item_quantity = Column(Numeric(8, 3))
     item_sum = Column(Numeric(10, 2))
 
-    check_id = Column(Integer, ForeignKey("checks.check_id"), nullable=False)
-    check = relationship("Check", back_populates="items")
+    receipt_id = Column(Integer, ForeignKey("receipts.receipt_id"), nullable=False)
+    receipt = relationship("Receipt", back_populates="items")

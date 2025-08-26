@@ -6,7 +6,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from app.models.receipt import Invoice
-from app.schemas.check import InvoiceCreate
+from app.schemas.receipt import InvoiceCreate
 
 
 async def get_invoice(db: AsyncSession, invoice_id: int):
@@ -18,7 +18,7 @@ async def get_invoice(db: AsyncSession, invoice_id: int):
 async def get_invoice_with_checks(db: AsyncSession, invoice_id: int):
     """Получить накладную с привязанными чеками."""
     result = await db.execute(
-        select(Invoice).options(selectinload(Invoice.checks)).where(Invoice.invoice_id == invoice_id)
+        select(Invoice).options(selectinload(Invoice.receipts)).where(Invoice.invoice_id == invoice_id)
     )
     return result.scalars().first()
 
